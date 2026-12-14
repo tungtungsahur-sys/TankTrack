@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TankTrack | Community Borewell & Water Tanker Delivery</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            water: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Smooth custom scrollbars and water wave animation */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.8); opacity: 0.8; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+    .animate-pulse-ring {
+      animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    .water-fill-transition {
+      transition: height 0.6s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s ease;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-water-500 selection:text-white">
+
+  <!-- Toast Notification Container (Replaces alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation & Role Switcher Header -->
+  <header class="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        
+        <!-- Brand Identity -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-water-500 to-blue-700 flex items-center justify-center shadow-inner shadow-water-100/30">
+              <i data-lucide="droplets" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-lg font-bold tracking-tight text-white">TankTrack <span class="text-water-400">Bengaluru</span></h1>
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  BWSSB Tariff Synced
+                </span>
+              </div>
+              <p class="text-xs text-slate-400">Community Borewell & Water Tanker Delivery</p>
+            </div>
+          </div>
+
+          <!-- Locality Selector Pill (Mobile/Desktop) -->
+          <div class="md:hidden flex items-center gap-1.5 bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-700 text-xs">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-water-400"></i>
+            <select id="mobile-locality-select" onchange="changeLocality(this.value)" class="bg-transparent text-slate-200 font-medium focus:outline-none">
+              <option value="Bellandur" class="bg-slate-800">Bellandur (Ward 150)</option>
+              <option value="Whitefield" class="bg-slate-800">Whitefield (Ward 84)</option>
+              <option value="Indiranagar" class="bg-slate-800">Indiranagar (Ward 80)</option>
+              <option value="RR Nagar" class="bg-slate-800">RR Nagar (Ward 160)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Role Switcher Tabs (Demo Mode) -->
+        <div class="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 overflow-x-auto">
+          <button onclick="switchRole('resident')" id="tab-resident" class="role-tab flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap bg-water-600 text-white shadow-sm">
+            <i data-lucide="building-2" class="w-4 h-4"></i>
+            <span>Resident / RWA</span>
+          </button>
+          <button onclick="switchRole('driver')" id="tab-driver" class="role-tab flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-all whitespace-nowrap">
+            <i data-lucide="truck" class="w-4 h-4"></i>
+            <span>Tanker Driver</span>
+          </button>
+          <button onclick="switchRole('admin')" id="tab-admin" class="role-tab flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-all whitespace-nowrap">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span>BWSSB / Civic Admin</span>
+          </button>
+        </div>
+
+        <!-- Desktop Locality & Live Grid Status -->
+        <div class="hidden md:flex items-center gap-3">
+          <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700 text-xs">
+            <i data-lucide="map-pin" class="w-4 h-4 text-water-400"></i>
+            <select id="desktop-locality-select" onchange="changeLocality(this.value)" class="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer">
+              <option value="Bellandur" class="bg-slate-800">Bellandur (Ward 150)</option>
+              <option value="Whitefield" class="bg-slate-800">Whitefield (Ward 84)</option>
+              <option value="Indiranagar" class="bg-slate-800">Indiranagar (Ward 80)</option>
+              <option value="RR Nagar" class="bg-slate-800">RR Nagar (Ward 160)</option>
+            </select>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: RESIDENT / RWA PORTAL                                         -->
+    <!-- ===================================================================== -->
+    <section id="view-resident" class="space-y-6">
+      
+      <!-- Top Context Banner -->
+      <div class="bg-gradient-to-r from-water-900 via-water-800 to-slate-900 rounded-2xl p-5 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 text-water-300 text-xs font-semibold uppercase tracking-wider mb-1">
+            <i data-lucide="home" class="w-3.5 h-3.5"></i>
+            <span id="rwa-name-display">Prestige Lakeside RWA • Bellandur</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold">Smart Water Supply & Demand Pooling</h2>
+          <p class="text-slate-300 text-xs sm:text-sm mt-1">Zero surge pricing • Geofenced source verification • Split-tanker neighborhood sharing</p>
+        </div>
+        <div class="flex items-center gap-3 bg-white/10 backdrop-blur-sm px-4 py-2.5 rounded-xl border border-white/15 shrink-0">
+          <div class="text-right">
+            <div class="text-[11px] text-water-200">BWSSB Regulated Cap (6,000L)</div>
+            <div class="text-lg font-bold text-emerald-300">₹850 <span class="text-xs font-normal text-slate-300 line-through">₹2,200</span></div>
+          </div>
+          <div class="w-9 h-9 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-300">
+            <i data-lucide="badge-indian-rupee" class="w-5 h-5"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Grid: Sump Telemetry + Tanker Booking & Pooling -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- LEFT COLUMN (5 cols): Sump Monitor & Community Borewell Queue -->
+        <div class="lg:col-span-5 space-y-6">
+          
+          <!-- Card 1: IoT Sump Level & ML Predictive Auto-Scheduler -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <div class="p-2 rounded-lg bg-water-50 text-water-600">
+                  <i data-lucide="gauge" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-slate-900 text-base">Sump Telemetry & ML Forecast</h3>
+                  <p class="text-xs text-slate-500">Ultrasonic Sensor #BLR-SMP-09 • 10,000L Cap</p>
+                </div>
+              </div>
+              <label class="inline-flex items-center cursor-pointer" title="Toggle ML Auto-Booking at 25%">
+                <input type="checkbox" id="auto-schedule-toggle" checked onchange="toggleAutoSchedule()" class="sr-only peer">
+                <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-water-600"></div>
+                <span class="ml-2 text-xs font-medium text-slate-600">Auto-Order</span>
+              </label>
+            </div>
+
+            <!-- Visual Sump Tank + Metrics -->
+            <div class="flex items-center gap-5 bg-slate-50 p-4 rounded-xl border border-slate-200/60">
+              <!-- Animated Water Tank Graphic -->
+              <div class="relative w-24 h-36 rounded-xl border-2 border-slate-300 bg-white overflow-hidden shrink-0 shadow-inner flex flex-col justify-end">
+                <div class="absolute inset-x-0 top-1.5 text-center z-10">
+                  <span id="sump-percent-badge" class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-white/90 text-slate-800 shadow-sm">38%</span>
+                </div>
+                <div id="sump-water-bar" class="w-full bg-gradient-to-t from-water-600 to-water-400 water-fill-transition" style="height: 38%;"></div>
+              </div>
+
+              <!-- Telemetry Stats -->
+              <div class="flex-1 space-y-2.5">
+                <div>
+                  <div class="text-xs text-slate-500">Current Volume</div>
+                  <div class="text-xl font-extrabold text-slate-900"><span id="sump-liters-text">3,800</span> <span class="text-xs font-medium text-slate-500">/ 10,000 L</span></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <div class="bg-white p-2 rounded-lg border border-slate-200/70">
+                    <span class="text-slate-400 block">Daily Usage</span>
+                    <span class="font-bold text-slate-700">3,100 L/day</span>
+                  </div>
+                  <div class="bg-white p-2 rounded-lg border border-slate-200/70">
+                    <span class="text-slate-400 block">Depletion ETA</span>
+                    <span id="sump-eta-text" class="font-bold text-amber-600">~29 hrs</span>
+                  </div>
+                </div>
+                <div id="ml-prediction-banner" class="flex items-start gap-2 text-xs p-2.5 rounded-lg bg-water-50 text-water-800 border border-water-200">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-water-600 shrink-0 mt-0.5"></i>
+                  <span id="ml-prediction-text">ML Forecast: Normal consumption. Auto-schedule triggers below 25% (2,500L).</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Simulation Slider for Demo -->
+            <div class="mt-4 pt-3 border-t border-slate-100">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-semibold text-slate-600 flex items-center gap-1">
+                  <i data-lucide="sliders" class="w-3.5 h-3.5 text-water-600"></i> Demo: Simulate Sump Level
+                </span>
+                <button onclick="simulateDropToCritical()" class="text-amber-600 hover:text-amber-700 font-semibold underline">
+                  Simulate Evening Peak Drain (20%)
+                </button>
+              </div>
+              <input type="range" id="sump-slider" min="5" max="100" value="38" oninput="updateSumpLevel(this.value)" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-water-600">
+            </div>
+          </div>
+
+          <!-- Card 2: Community Borewell Token Queue -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <div class="p-2 rounded-lg bg-emerald-50 text-emerald-600">
+                  <i data-lucide="clock" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-slate-900 text-base">Community Borewell Queue</h3>
+                  <p class="text-xs text-slate-500">Shared Borewell #BW-150A • Prevents dry-run</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Pump Healthy
+              </span>
+            </div>
+
+            <p class="text-xs text-slate-600 mb-3">Reserve a 45-minute pumping slot to recharge ground-level tanks without overloading the shared submersible pump.</p>
+
+            <div id="borewell-slots-list" class="space-y-2">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN (7 cols): Smart Tanker Booking, Split-Tanker Pooling & Live GPS Tracker -->
+        <div class="lg:col-span-7 space-y-6">
+          
+          <!-- Card 3: Smart Tanker Booking & Split-Tanker Matchmaker -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2">
+                <div class="p-2 rounded-lg bg-water-50 text-water-600">
+                  <i data-lucide="truck" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-slate-900 text-base">Schedule Regulated Water Tanker</h3>
+                  <p class="text-xs text-slate-500">Fixed BWSSB distance tariff • Verified TDS quality</p>
+                </div>
+              </div>
+              <span class="text-xs font-semibold text-water-700 bg-water-50 px-2.5 py-1 rounded-lg border border-water-200">
+                Avg ETA: 38 mins
+              </span>
+            </div>
+
+            <!-- Step 1: Water Quality / Source Selection -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+              <button type="button" onclick="selectWaterType('potable')" id="btn-type-potable" class="water-type-btn text-left p-3.5 rounded-xl border-2 border-water-600 bg-water-50/60 transition-all">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                    <i data-lucide="droplet" class="w-4 h-4 text-water-600"></i> Potable Domestic Water
+                  </span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">TDS &lt; 300</span>
+                </div>
+                <p class="text-xs text-slate-600">Cauvery / Lab-tested Borewell water for overhead tanks & domestic use.</p>
+              </button>
+
+              <button type="button" onclick="selectWaterType('stp')" id="btn-type-stp" class="water-type-btn text-left p-3.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white transition-all">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                    <i data-lucide="recycle" class="w-4 h-4 text-teal-600"></i> Treated STP Greywater
+                  </span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-teal-100 text-teal-800">50% Cheaper</span>
+                </div>
+                <p class="text-xs text-slate-600">Tertiary-treated water from nearby apartment STPs for flushing & gardening.</p>
+              </button>
+            </div>
+
+            <!-- Step 2: Capacity & BWSSB Fare Breakdown -->
+            <div class="mb-4">
+              <label class="block text-xs font-semibold text-slate-700 mb-2">Select Tanker Load Capacity</label>
+              <div class="grid grid-cols-3 gap-3">
+                <button type="button" onclick="selectCapacity(3000)" id="cap-3000" class="cap-btn p-3 rounded-xl border border-slate-200 hover:border-water-400 text-center transition-all">
+                  <div class="font-extrabold text-base text-slate-900">3,000 L</div>
+                  <div class="text-[11px] text-slate-500">Mini Tanker</div>
+                </button>
+                <button type="button" onclick="selectCapacity(6000)" id="cap-6000" class="cap-btn p-3 rounded-xl border-2 border-water-600 bg-water-50/50 text-center transition-all">
+                  <div class="font-extrabold text-base text-water-800">6,000 L</div>
+                  <div class="text-[11px] text-water-600 font-medium">Standard Load</div>
+                </button>
+                <button type="button" onclick="selectCapacity(12000)" id="cap-12000" class="cap-btn p-3 rounded-xl border border-slate-200 hover:border-water-400 text-center transition-all">
+                  <div class="font-extrabold text-base text-slate-900">12,000 L</div>
+                  <div class="text-[11px] text-slate-500">Apartment Jumbo</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Hyper-Local Demand Pooling Banner ("Split-Tanker") -->
+            <div class="bg-amber-50/90 border border-amber-200 rounded-xl p-3.5 mb-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start gap-2.5">
+                  <div class="p-2 rounded-lg bg-amber-100 text-amber-700 shrink-0 mt-0.5">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-bold text-amber-900">Split-Tanker Pool Match Found (350m away!)</span>
+                      <span class="px-1.5 py-0.5 text-[10px] font-bold bg-amber-200/80 text-amber-900 rounded">Save 40%</span>
+                    </div>
+                    <p class="text-xs text-amber-800 mt-0.5">
+                      <strong>Greenview Residency</strong> ordered 3,000L of a 6,000L tanker arriving at 11:30 AM. Claim the remaining 3,000L on the same trip!
+                    </p>
+                  </div>
+                </div>
+                <button type="button" onclick="joinCommunityPool()" id="join-pool-btn" class="shrink-0 px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition-all">
+                  Join Pool (₹450)
+                </button>
+              </div>
+            </div>
+
+            <!-- Transparent Tariff Summary & Book CTA -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-slate-100">
+              <div class="space-y-0.5">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs text-slate-500">Regulated Total Fare:</span>
+                  <span id="booking-price-display" class="text-xl font-extrabold text-slate-900">₹850</span>
+                  <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                    0% Surge • 3.2 km slab
+                  </span>
+                </div>
+                <p id="booking-source-note" class="text-[11px] text-slate-500">Includes ₹700 water tariff + ₹150 distance slab (BWSSB Order #2026)</p>
+              </div>
+              <button type="button" onclick="bookNewTanker()" class="px-5 py-3 rounded-xl bg-water-600 hover:bg-water-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-water-600/20 flex items-center justify-center gap-2 transition-all">
+                <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                <span>Confirm & Dispatch Tanker</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Card 4: Live GPS Tanker Tracker & Geofenced Verification -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <div class="p-2 rounded-lg bg-emerald-50 text-emerald-600">
+                  <i data-lucide="navigation" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-slate-900 text-base">Live Tanker Telemetry & Geofence</h3>
+                  <p class="text-xs text-slate-500">Real-time route tracking & source quality lock</p>
+                </div>
+              </div>
+              <span id="active-deliveries-count" class="px-2.5 py-1 rounded-full text-xs font-bold bg-water-100 text-water-800">
+                1 En Route
+              </span>
+            </div>
+
+            <!-- Simulated Interactive Bengaluru Locality Map -->
+            <div class="relative rounded-xl bg-slate-900 overflow-hidden border border-slate-800 h-52 mb-4 p-4 flex flex-col justify-between">
+              <!-- Stylized Grid & Roads SVG -->
+              <svg class="absolute inset-0 w-full h-full opacity-25" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <pattern id="city-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#38bdf8" stroke-width="0.6"/>
+                  </pattern>
+                </defs>
+                <rect width="100%" height="100%" fill="url(#city-grid)" />
+                <!-- Main Arterial Road (Outer Ring Road / 100ft Rd) -->
+                <path d="M 20 160 Q 180 140, 320 95 T 620 45" fill="none" stroke="#0ea5e9" stroke-width="5" stroke-linecap="round"/>
+                <path d="M 20 160 Q 180 140, 320 95 T 620 45" fill="none" stroke="#bae6fd" stroke-width="1.5" stroke-dasharray="6 6"/>
+              </svg>
+
+              <!-- Top Map Overlay: Geofenced Borewell Badge -->
+              <div class="relative z-10 flex flex-wrap items-center justify-between gap-2">
+                <div class="inline-flex items-center gap-2 bg-slate-800/90 backdrop-blur-md border border-emerald-500/40 px-3 py-1.5 rounded-lg text-xs text-white">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                  <span>Geofenced Fill: <strong id="map-source-name">Borewell #BLR-042 (Sarjapur Rd)</strong> • TDS: 240 ppm</span>
+                </div>
+                <span class="bg-water-600/90 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">
+                  Heavy-Vehicle Route Active
+                </span>
+              </div>
+
+              <!-- Animated Truck Marker along Path -->
+              <div id="map-truck-pin" class="relative z-10 my-auto flex items-center gap-2 transition-all duration-1000" style="padding-left: 42%;">
+                <div class="relative flex items-center justify-center">
+                  <span class="absolute w-8 h-8 rounded-full bg-water-400 animate-pulse-ring"></span>
+                  <div class="w-9 h-9 rounded-full bg-water-500 border-2 border-white text-white flex items-center justify-center shadow-lg">
+                    <i data-lucide="truck" class="w-4 h-4"></i>
+                  </div>
+                </div>
+                <div class="bg-white/95 text-slate-900 px-2.5 py-1 rounded-lg shadow text-[11px] font-bold whitespace-nowrap">
+                  KA-01-MJ-4821 • <span id="map-eta-pill" class="text-water-700">14 mins away</span>
+                </div>
+              </div>
+
+              <!-- Bottom Map Overlay: Destination & Progress -->
+              <div class="relative z-10 flex items-center justify-between text-[11px] text-slate-300 bg-slate-800/80 px-3 py-1.5 rounded-lg">
+                <span>Origin: Registered Borewell #BLR-042</span>
+                <span class="text-emerald-300 font-semibold">● GPS Telemetry Live</span>
+                <span id="map-dest-label">Dest: Prestige Lakeside</span>
+              </div>
+            </div>
+
+            <!-- Active Deliveries List -->
+            <div id="active-deliveries-list" class="space-y-2.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: TANKER DRIVER / FLEET PORTAL                                  -->
+    <!-- ===================================================================== -->
+    <section id="view-driver" class="hidden space-y-6">
+      
+      <!-- Driver Header Banner -->
+      <div class="bg-slate-900 text-white rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-slate-800">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-water-600 flex items-center justify-center font-bold text-lg">
+            RK
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-bold">Ramesh Kumar • KA-01-MJ-4821</h2>
+              <span class="px-2 py-0.5 text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 rounded-full border border-emerald-500/30">
+                Verified BWSSB Partner
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">6,000L Potable Tanker • Zero-Commission Direct UPI Payouts</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-4 bg-slate-800 px-4 py-2.5 rounded-xl border border-slate-700">
+          <div>
+            <div class="text-[11px] text-slate-400">Today's Earnings (4 Trips)</div>
+            <div class="text-lg font-extrabold text-emerald-400">₹3,400 <span class="text-xs font-normal text-slate-300">(100% Driver Share)</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Active Trip & Heavy Vehicle Routing (7 cols) -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-water-100 text-water-800">
+                ACTIVE TRIP #TRP-884
+              </span>
+              <span class="text-xs font-semibold text-slate-500">Tariff Guaranteed: ₹850</span>
+            </div>
+
+            <h3 class="text-lg font-bold text-slate-900 mb-1">Delivery to Prestige Lakeside RWA (Bellandur)</h3>
+            <p class="text-xs text-slate-500 mb-4">6,000L Potable Water • Gate 2 Sump Inlet (North Wing)</p>
+
+            <!-- Heavy Vehicle Road Alert -->
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 mb-4 flex items-start gap-3">
+              <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+              <div>
+                <div class="text-xs font-bold text-amber-900">Heavy-Vehicle Route Advisory (Bengaluru Traffic)</div>
+                <p class="text-xs text-amber-800 mt-0.5">
+                  Avoid 12th Main inner residential lane (narrow 14ft width + low-hanging fiber cables). Route automatically locked via <strong>Outer Ring Road Service Lane → Gate 2</strong>.
+                </p>
+              </div>
+            </div>
+
+            <!-- Geofence Check-in Steps -->
+            <div class="space-y-3 mb-5">
+              <div class="flex items-center justify-between p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                <div class="flex items-center gap-2.5">
+                  <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i>
+                  <div>
+                    <div class="text-xs font-bold text-slate-900">1. Geofenced Source Check-in Verified</div>
+                    <div class="text-[11px] text-slate-600">Filled at Borewell #BLR-042 • Digital Flow Meter: 6,010L</div>
+                  </div>
+                </div>
+                <span class="text-[11px] font-bold text-emerald-700">10:42 AM</span>
+              </div>
+
+              <div id="driver-delivery-step" class="flex items-center justify-between p-3 rounded-xl bg-water-50/70 border border-water-200">
+                <div class="flex items-center gap-2.5">
+                  <i data-lucide="navigation" class="w-5 h-5 text-water-600"></i>
+                  <div>
+                    <div class="text-xs font-bold text-slate-900">2. En Route to RWA Sump Geofence</div>
+                    <div class="text-[11px] text-slate-600">2.1 km remaining • Security guard notified automatically</div>
+                  </div>
+                </div>
+                <button onclick="completeDriverDelivery()" id="driver-complete-btn" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all">
+                  Confirm Unload & Trigger UPI
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bilingual Kannada-English WhatsApp Bot Simulator (5 cols) -->
+        <div class="lg:col-span-5">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-full">
+            <div class="bg-[#075E54] text-white px-4 py-3 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <div class="text-xs font-bold">TankTrack WhatsApp Bot (ಕನ್ನಡ / English)</div>
+                  <div class="text-[10px] text-emerald-200">Low-data one-tap driver companion</div>
+                </div>
+              </div>
+              <span class="text-[10px] bg-white/15 px-2 py-0.5 rounded">Online</span>
+            </div>
+
+            <!-- Chat Stream -->
+            <div id="whatsapp-chat-box" class="p-4 bg-[#EFEAE2] flex-1 space-y-3 max-h-72 overflow-y-auto text-xs">
+              <div class="bg-white p-3 rounded-xl rounded-tl-none shadow-sm max-w-[88%]">
+                <p class="font-semibold text-slate-800">ನಮಸ್ಕಾರ ರಮೇಶ್! (Hello Ramesh!)</p>
+                <p class="text-slate-600 mt-1">ಹೊಸ ಟ್ಯಾಂಕರ್ ಬುಕಿಂಗ್: <strong>Prestige Lakeside (6,000L)</strong>. ದರ: <strong>₹850</strong>.</p>
+                <span class="text-[10px] text-slate-400 block text-right mt-1">10:30 AM</span>
+              </div>
+              <div class="bg-[#DCF8C6] p-2.5 rounded-xl rounded-tr-none shadow-sm max-w-[80%] ml-auto">
+                <p class="text-slate-800 font-medium">✅ ಬೋರ್‌ವೆಲ್ #BLR-042 ತುಂಬಿಸಲಾಗಿದೆ (Filled at Source)</p>
+                <span class="text-[10px] text-slate-500 block text-right mt-1">10:42 AM</span>
+              </div>
+            </div>
+
+            <!-- One-Tap Kannada/English Quick Replies -->
+            <div class="p-3 bg-slate-50 border-t border-slate-200">
+              <div class="text-[11px] font-semibold text-slate-500 mb-2">One-Tap Driver Updates (No typing required):</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="sendWhatsAppQuickReply('ಟ್ರಾಫಿಕ್ ಇದೆ - 10 ನಿಮಿಷ ತಡವಾಗಬಹುದು (Traffic Delay +10m)')" class="p-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-slate-700 text-left transition-all">
+                  🚦 ಟ್ರಾಫಿಕ್ ತಡ (+10m Delay)
+                </button>
+                <button onclick="sendWhatsAppQuickReply('ಗೇಟ್ ಹತ್ತಿರ ತಲುಪಿದ್ದೇನೆ (Reached RWA Gate)')" class="p-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-emerald-700 text-left transition-all">
+                  📍 ಗೇಟ್ ತಲುಪಿದ್ದೇನೆ (At Gate)
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: BWSSB / CIVIC ADMIN DASHBOARD                                 -->
+    <!-- ===================================================================== -->
+    <section id="view-admin" class="hidden space-y-6">
+      
+      <!-- Civic KPI Summary Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+            <span>Active Registered Tankers</span>
+            <i data-lucide="truck" class="w-4 h-4 text-water-600"></i>
+          </div>
+          <div class="text-2xl font-extrabold text-slate-900">1,428</div>
+          <div class="text-[11px] text-emerald-600 font-semibold mt-1">↑ 18% onboarded this month</div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+            <span>BWSSB Price-Cap Compliance</span>
+            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <div class="text-2xl font-extrabold text-emerald-600">99.4%</div>
+          <div class="text-[11px] text-slate-500 mt-1">Zero surge overcharging flagged</div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+            <span>Split-Tanker Trips Pooled</span>
+            <i data-lucide="users" class="w-4 h-4 text-amber-600"></i>
+          </div>
+          <div class="text-2xl font-extrabold text-slate-900">342 <span class="text-xs font-normal text-slate-500">today</span></div>
+          <div class="text-[11px] text-amber-700 font-semibold mt-1">Saved ~1,140 km of city traffic</div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+            <span>Ward Borewell Extraction</span>
+            <i data-lucide="activity" class="w-4 h-4 text-water-600"></i>
+          </div>
+          <div class="text-2xl font-extrabold text-slate-900">76.2%</div>
+          <div class="text-[11px] text-slate-500 mt-1">Within safe aquifer recharge quota</div>
+        </div>
+      </div>
+
+      <!-- Ward-Level Scarcity & Extraction Monitoring Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">Bengaluru Ward-Level Water Stress & Borewell Telemetry</h3>
+            <p class="text-xs text-slate-500">Real-time supply-demand deficit & Sanchari Cauvery / Private fleet allocation</p>
+          </div>
+          <button onclick="dispatchGovtReserve()" class="px-3.5 py-2 rounded-xl bg-water-600 hover:bg-water-700 text-white text-xs font-bold shadow-sm transition-all self-start sm:self-auto">
+            + Allocate Sanchari Reserve to High-Stress Wards
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-semibold">BBMP Ward / Zone</th>
+                <th class="py-3 px-4 font-semibold">Scarcity Index</th>
+                <th class="py-3 px-4 font-semibold">Daily Demand</th>
+                <th class="py-3 px-4 font-semibold">Active Borewells</th>
+                <th class="py-3 px-4 font-semibold">Avg Regulated Fare</th>
+                <th class="py-3 px-4 font-semibold">STP Greywater Share</th>
+              </tr>
+            </thead>
+            <tbody id="admin-wards-tbody" class="divide-y divide-slate-100 text-xs">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Interactive Application State & Logic -->
+  <script>
+    // Application State
+    const state = {
+      currentRole: 'resident',
+      locality: 'Bellandur',
+      sumpPercent: 38,
+      sumpCapacity: 10000,
+      autoScheduleEnabled: true,
+      autoTriggered: false,
+      selectedWaterType: 'potable', // 'potable' | 'stp'
+      selectedCapacity: 6000,
+      poolJoined: false,
+      deliveries: [
+        {
+          id: 'TRP-884',
+          vehicle: 'KA-01-MJ-4821',
+          driver: 'Ramesh Kumar',
+          type: 'Potable Water (TDS 240)',
+          volume: '6,000 L',
+          fare: '₹850',
+          eta: '14 mins',
+          status: 'En Route'
+        }
+      ],
+      borewellSlots: [
+        { id: 1, time: '07:00 AM - 07:45 AM', holder: 'Block A & B Sumps', status: 'Completed' },
+        { id: 2, time: '11:00 AM - 11:45 AM', holder: 'Available Slot', status: 'Open' },
+        { id: 3, time: '04:30 PM - 05:15 PM', holder: 'Greenview Wing', status: 'Booked' },
+        { id: 4, time: '07:00 PM - 07:45 PM', holder: 'Available Slot', status: 'Open' }
+      ],
+      wards: [
+        { name: 'Mahadevapura (Ward 82)', status: 'High Stress', badge: 'bg-rose-100 text-rose-800', demand: '4.8 MLD', borewells: '42 / 48 Active', fare: '₹920', stp: '34%' },
+        { name: 'Bellandur (Ward 150)', status: 'High Stress', badge: 'bg-rose-100 text-rose-800', demand: '5.2 MLD', borewells: '51 / 55 Active', fare: '₹850', stp: '41%' },
+        { name: 'Whitefield (Ward 84)', status: 'Moderate', badge: 'bg-amber-100 text-amber-800', demand: '3.9 MLD', borewells: '38 / 40 Active', fare: '₹880', stp: '29%' },
+        { name: 'RR Nagar (Ward 160)', status: 'Moderate', badge: 'bg-amber-100 text-amber-800', demand: '2.7 MLD', borewells: '29 / 30 Active', fare: '₹780', stp: '22%' },
+        { name: 'Jayanagar (Ward 153)', status: 'Stable', badge: 'bg-emerald-100 text-emerald-800', demand: '1.9 MLD', borewells: '22 / 22 Active', fare: '₹720', stp: '18%' }
+      ]
+    };
+
+    const localityMeta = {
+      'Bellandur': { rwa: 'Prestige Lakeside RWA • Bellandur', source: 'Borewell #BLR-042 (Sarjapur Rd)' },
+      'Whitefield': { rwa: 'Brigade Cosmopolis RWA • Whitefield', source: 'Borewell #WFD-118 (ITPL Main Rd)' },
+      'Indiranagar': { rwa: 'Defence Colony RWA • Indiranagar', source: 'Cauvery Filling Stn #IND-04' },
+      'RR Nagar': { rwa: 'Ideal Homes RWA • RR Nagar', source: 'Borewell #RRN-019 (Kenchenahalli)' }
+    };
+
+    // Initialize UI on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      renderBorewellSlots();
+      renderDeliveries();
+      renderAdminWards();
+      updateTariffDisplay();
+    });
+
+    // Toast Notification Helper (No alert() used)
+    function showToast(title, message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'border-water-500 bg-slate-900 text-white',
+        success: 'border-emerald-500 bg-slate-900 text-white',
+        warning: 'border-amber-500 bg-slate-900 text-white'
+      };
+      const iconNames = {
+        info: 'info',
+        success: 'check-circle-2',
+        warning: 'sparkles'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto border-l-4 ${colors[type]} rounded-xl p-3.5 shadow-xl flex items-start gap-3 transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.innerHTML = `
+        <i data-lucide="${iconNames[type]}" class="w-5 h-5 shrink-0 mt-0.5 text-water-400"></i>
+        <div class="flex-1">
+          <div class="text-xs font-bold">${title}</div>
+          <div class="text-[11px] text-slate-300 mt-0.5">${message}</div>
+        </div>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    // Switch Role Tabs
+    function switchRole(role) {
+      state.currentRole = role;
+      ['resident', 'driver', 'admin'].forEach(r => {
+        const view = document.getElementById(`view-${r}`);
+        const tab = document.getElementById(`tab-${r}`);
+        if (r === role) {
+          view.classList.remove('hidden');
+          tab.classList.add('bg-water-600', 'text-white', 'shadow-sm');
+          tab.classList.remove('text-slate-300');
+        } else {
+          view.classList.add('hidden');
+          tab.classList.remove('bg-water-600', 'text-white', 'shadow-sm');
+          tab.classList.add('text-slate-300');
+        }
+      });
+      lucide.createIcons();
+    }
+
+    // Locality Switcher
+    function changeLocality(val) {
+      state.locality = val;
+      document.getElementById('mobile-locality-select').value = val;
+      document.getElementById('desktop-locality-select').value = val;
+
+      const meta = localityMeta[val];
+      document.getElementById('rwa-name-display').textContent = meta.rwa;
+      document.getElementById('map-source-name').textContent = meta.source;
+      document.getElementById('map-dest-label').textContent = `Dest: ${meta.rwa.split('•')[0].trim()}`;
+
+      showToast(`Locality Switched: ${val}`, `Loaded BWSSB ward tariff & nearby borewell telemetry for ${val}.`, 'info');
+    }
+
+    // Sump Telemetry & ML Auto-Scheduler
+    function updateSumpLevel(val) {
+      state.sumpPercent = parseInt(val, 10);
+      const liters = Math.round((state.sumpPercent / 100) * state.sumpCapacity);
+      const hoursLeft = Math.max(2, Math.round((liters / 3100) * 24));
+
+      document.getElementById('sump-slider').value = state.sumpPercent;
+      document.getElementById('sump-percent-badge').textContent = `${state.sumpPercent}%`;
+      document.getElementById('sump-liters-text').textContent = liters.toLocaleString();
+      document.getElementById('sump-eta-text').textContent = `~${hoursLeft} hrs`;
+
+      const bar = document.getElementById('sump-water-bar');
+      const banner = document.getElementById('ml-prediction-banner');
+      const bannerText = document.getElementById('ml-prediction-text');
+
+      bar.style.height = `${state.sumpPercent}%`;
+
+      if (state.sumpPercent <= 25) {
+        bar.className = 'w-full bg-gradient-to-t from-rose-600 to-amber-500 water-fill-transition';
+        banner.className = 'flex items-start gap-2 text-xs p-2.5 rounded-lg bg-rose-50 text-rose-900 border border-rose-200';
+        bannerText.innerHTML = `<strong>ML Alert:</strong> Sump critically low (${hoursLeft}h left). ${state.autoScheduleEnabled ? 'Auto-scheduled 6,000L tanker!' : 'Enable Auto-Order or book manually.'}`;
+
+        if (state.autoScheduleEnabled && !state.autoTriggered) {
+          state.autoTriggered = true;
+          state.deliveries.unshift({
+            id: 'AUTO-' + Math.floor(100 + Math.random() * 899),
+            vehicle: 'KA-05-AG-9104',
+            driver: 'Suresh Gowda (ML Auto)',
+            type: 'Potable Water (TDS 215)',
+            volume: '6,000 L',
+            fare: '₹850',
+            eta: '32 mins',
+            status: 'Auto-Dispatched'
+          });
+          renderDeliveries();
+          showToast('ML Auto-Scheduler Triggered!', 'Sump dropped below 25%. 6,000L tanker auto-booked at ₹850 BWSSB rate.', 'warning');
+        }
+      } else {
+        state.autoTriggered = false;
+        bar.className = 'w-full bg-gradient-to-t from-water-600 to-water-400 water-fill-transition';
+        banner.className = 'flex items-start gap-2 text-xs p-2.5 rounded-lg bg-water-50 text-water-800 border border-water-200';
+        bannerText.textContent = 'ML Forecast: Normal consumption. Auto-schedule triggers below 25% (2,500L).';
+      }
+    }
+
+    function simulateDropToCritical() {
+      updateSumpLevel(20);
+    }
+
+    function toggleAutoSchedule() {
+      state.autoScheduleEnabled = document.getElementById('auto-schedule-toggle').checked;
+      showToast(
+        state.autoScheduleEnabled ? 'ML Auto-Scheduler Enabled' : 'ML Auto-Scheduler Paused',
+        state.autoScheduleEnabled ? 'Tankers will auto-book 24h before sump depletion.' : 'Manual booking required when levels drop.',
+        'info'
+      );
+    }
+
+    // Water Type & Capacity Tariff Calculation
+    function selectWaterType(type) {
+      state.selectedWaterType = type;
+      const potableBtn = document.getElementById('btn-type-potable');
+      const stpBtn = document.getElementById('btn-type-stp');
+
+      if (type === 'potable') {
+        potableBtn.className = 'water-type-btn text-left p-3.5 rounded-xl border-2 border-water-600 bg-water-50/60 transition-all';
+        stpBtn.className = 'water-type-btn text-left p-3.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white transition-all';
+      } else {
+        stpBtn.className = 'water-type-btn text-left p-3.5 rounded-xl border-2 border-teal-600 bg-teal-50/60 transition-all';
+        potableBtn.className = 'water-type-btn text-left p-3.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white transition-all';
+      }
+      updateTariffDisplay();
+    }
+
+    function selectCapacity(liters) {
+      state.selectedCapacity = liters;
+      [3000, 6000, 12000].forEach(cap => {
+        const btn = document.getElementById(`cap-${cap}`);
+        if (cap === liters) {
+          btn.className = 'cap-btn p-3 rounded-xl border-2 border-water-600 bg-water-50/50 text-center transition-all';
+        } else {
+          btn.className = 'cap-btn p-3 rounded-xl border border-slate-200 hover:border-water-400 text-center transition-all';
+        }
+      });
+      updateTariffDisplay();
+    }
+
+    function calculateFare() {
+      const baseRates = { 3000: 550, 6000: 850, 12000: 1450 };
+      let fare = baseRates[state.selectedCapacity];
+      if (state.selectedWaterType === 'stp') {
+        fare = Math.round(fare * 0.52); // ~48% discount for recycled STP greywater
+      }
+      return fare;
+    }
+
+    function updateTariffDisplay() {
+      const fare = calculateFare();
+      document.getElementById('booking-price-display').textContent = `₹${fare.toLocaleString()}`;
+      document.getElementById('booking-source-note').textContent =
+        state.selectedWaterType === 'potable'
+          ? `Includes BWSSB regulated tariff + distance slab • Lab-verified TDS < 300 ppm`
+          : `Tertiary-treated STP greywater from local apartment plant • Ideal for flushing & gardens`;
+    }
+
+    // Join Split-Tanker Community Pool
+    function joinCommunityPool() {
+      if (state.poolJoined) return;
+      state.poolJoined = true;
+      const btn = document.getElementById('join-pool-btn');
+      btn.textContent = '✓ Joined Pool';
+      btn.className = 'shrink-0 px-3.5 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold shadow-sm cursor-default';
+
+      state.deliveries.unshift({
+        id: 'POOL-309',
+        vehicle: 'KA-51-AB-3319',
+        driver: 'Manjunath K (Shared Load)',
+        type: 'Potable Split-Load (3,000L)',
+        volume: '3,000 L',
+        fare: '₹450 (Saved ₹300)',
+        eta: '22 mins',
+        status: 'Pooled Trip'
+      });
+      renderDeliveries();
+      showToast('Joined Split-Tanker Pool!', 'Matched with Greenview Residency (350m away). You saved 40% on delivery!', 'success');
+    }
+
+    // Book Standard Regulated Tanker
+    function bookNewTanker() {
+      const fare = calculateFare();
+      const typeLabel = state.selectedWaterType === 'potable' ? 'Potable Water (TDS 245)' : 'Treated STP Greywater';
+      state.deliveries.unshift({
+        id: 'TRP-' + Math.floor(200 + Math.random() * 799),
+        vehicle: 'KA-03-MN-7741',
+        driver: 'Venkatesh R',
+        type: typeLabel,
+        volume: `${state.selectedCapacity.toLocaleString()} L`,
+        fare: `₹${fare}`,
+        eta: '35 mins',
+        status: 'Dispatched'
+      });
+      renderDeliveries();
+      showToast('Tanker Dispatched!', `${state.selectedCapacity.toLocaleString()}L ${typeLabel} scheduled at fixed ₹${fare} tariff.`, 'success');
+    }
+
+    // Render Active Deliveries
+    function renderDeliveries() {
+      const container = document.getElementById('active-deliveries-list');
+      document.getElementById('active-deliveries-count').textContent = `${state.deliveries.length} Active`;
+
+      container.innerHTML = state.deliveries.map(d => `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-water-100 text-water-700 flex items-center justify-center font-bold text-xs shrink-0">
+              <i data-lucide="truck" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-slate-900">${d.vehicle}</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-water-100 text-water-800">${d.status}</span>
+              </div>
+              <div class="text-[11px] text-slate-500">${d.volume} • ${d.type} • Driver: ${d.driver}</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-3 pl-12 sm:pl-0">
+            <div class="text-right">
+              <div class="text-xs font-bold text-slate-900">${d.fare}</div>
+              <div class="text-[11px] font-semibold text-emerald-600">ETA: ${d.eta}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    // Render Community Borewell Token Queue
+    function renderBorewellSlots() {
+      const list = document.getElementById('borewell-slots-list');
+      list.innerHTML = state.borewellSlots.map(slot => {
+        const isOpen = slot.status === 'Open';
+        const isYours = slot.status === 'Your Token';
+        return `
+          <div class="flex items-center justify-between p-2.5 rounded-xl border ${isYours ? 'border-water-400 bg-water-50/60' : 'border-slate-200/80 bg-slate-50/60'} text-xs">
+            <div>
+              <div class="font-bold text-slate-800">${slot.time}</div>
+              <div class="text-[11px] text-slate-500">${slot.holder}</div>
+            </div>
+            ${isOpen
+              ? `<button onclick="claimBorewellSlot(${slot.id})" class="px-3 py-1.5 rounded-lg bg-water-600 hover:bg-water-700 text-white font-semibold text-[11px] transition-all">Claim Token</button>`
+              : `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${isYours ? 'bg-water-600 text-white' : 'bg-slate-200 text-slate-600'}">${slot.status}</span>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    function claimBorewellSlot(id) {
+      const slot = state.borewellSlots.find(s => s.id === id);
+      if (slot && slot.status === 'Open') {
+        slot.status = 'Your Token';
+        slot.holder = 'Prestige Lakeside RWA (Active)';
+        renderBorewellSlots();
+        showToast('Borewell Token Reserved', `Pump timer scheduled for ${slot.time}. Automated cutoff prevents dry-run.`, 'success');
+      }
+    }
+
+    // Driver View Actions
+    function sendWhatsAppQuickReply(msg) {
+      const chatBox = document.getElementById('whatsapp-chat-box');
+      const bubble = document.createElement('div');
+      bubble.className = 'bg-[#DCF8C6] p-2.5 rounded-xl rounded-tr-none shadow-sm max-w-[85%] ml-auto';
+      bubble.innerHTML = `
+        <p class="text-slate-800 font-medium">${msg}</p>
+        <span class="text-[10px] text-slate-500 block text-right mt-1">Just now ✓✓</span>
+      `;
+      chatBox.appendChild(bubble);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      showToast('WhatsApp Status Sent', 'RWA Security & Resident Portal updated automatically.', 'info');
+    }
+
+    function completeDriverDelivery() {
+      const btn = document.getElementById('driver-complete-btn');
+      btn.textContent = '✓ Unloaded • ₹850 Paid via UPI';
+      btn.className = 'px-3.5 py-2 rounded-lg bg-slate-800 text-emerald-400 text-xs font-bold cursor-default';
+      sendWhatsAppQuickReply('ನೀರು ಅನ್‌ಲೋಡ್ ಆಗಿದೆ - Delivery Completed (₹850 UPI Received)');
+      showToast('Geofenced Delivery Verified!', '₹850 instant UPI payout credited with 0% platform commission.', 'success');
+    }
+
+    // Admin View Actions
+    function renderAdminWards() {
+      const tbody = document.getElementById('admin-wards-tbody');
+      tbody.innerHTML = state.wards.map(w => `
+        <tr class="hover:bg-slate-50/80 transition-colors">
+          <td class="py-3 px-4 font-bold text-slate-900">${w.name}</td>
+          <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${w.badge}">${w.status}</span></td>
+          <td class="py-3 px-4 font-semibold text-slate-700">${w.demand}</td>
+          <td class="py-3 px-4 text-slate-600">${w.borewells}</td>
+          <td class="py-3 px-4 font-bold text-emerald-700">${w.fare}</td>
+          <td class="py-3 px-4 font-semibold text-water-700">${w.stp}</td>
+        </tr>
+      `).join('');
+    }
+
+    function dispatchGovtReserve() {
+      showToast('Sanchari Cauvery Reserve Deployed', '15 BWSSB government tankers dispatched to Mahadevapura & Bellandur high-stress zones.', 'success');
+    }
+  </script>
+</body>
+</html>

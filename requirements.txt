@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+supabase
+python-dotenv
+python-telegram-bot>=21.0
+httpx
+pyjwt
+passlib[bcrypt]
